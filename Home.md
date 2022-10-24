@@ -25,6 +25,8 @@ module:
 #### disk
 dependency:
 ```c
+#include "string.h"
+
 extern int PID;
 
 extern void printf(char*, ...);
@@ -32,7 +34,6 @@ extern int procid();
 extern int threadid();
 extern void dummy(int, ...);
 extern void shutdown();
-extern void *memset(void *, int, uint);
 ```
 module:
 ```c
@@ -42,15 +43,13 @@ module:
 #### easy-fs
 dependency:
 ```c
+#include "string.h"
+
 extern void printf(char*, ...);
 extern int procid();
 extern int threadid();
 extern void dummy(int, ...);
 extern void shutdown();
-extern void *memmove(void *, const void *, uint);
-extern void *memset(void *, int, uint);
-extern int strncmp(const char *, const char *, uint);
-extern char *strncpy(char *, const char *, int);
 ```
 module:
 ```c
@@ -60,6 +59,8 @@ module:
 #### kernel-vm
 dependency:
 ```c
+#include "string.h"
+
 extern char ekernel[];
 extern char trampoline[];
 
@@ -68,8 +69,6 @@ extern int procid();
 extern int threadid();
 extern void dummy(int, ...);
 extern void shutdown();
-extern void *memmove(void *, const void *, uint);
-extern void *memset(void *, int, uint);
 ```
 module:
 ```c
@@ -89,6 +88,21 @@ extern void shutdown();
 module:
 ```c
 #include "pipe.h"
+```
+#### sync
+dependency:
+```c
+#include "queue.h"
+
+extern void printf(char*, ...);
+extern int procid();
+extern int threadid();
+extern void dummy(int, ...);
+extern void shutdown();
+```
+module:
+```c
+#include "sync.h"
 ```
 #### syscall
 dependency:
