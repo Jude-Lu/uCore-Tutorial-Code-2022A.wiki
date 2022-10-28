@@ -3,6 +3,49 @@
 > 地址：https://jude-lu.github.io/uCore-Tutorial-Code-2022A/
 ### 如何部署
 ### 添加注释
+> 更多规范参见：https://doxygen.nl/manual/docblocks.html
+- 文件注释
+```c
+/**
+ * @file bio.c
+ * @brief Buffer cache.
+ * @details
+ * The buffer cache is a linked list of buf structures holding \n
+ * cached copies of disk block contents.  Caching disk blocks \n
+ * in memory reduces the number of disk reads and also provides \n
+ * a synchronization point for disk blocks used by multiple processes.
+ */
+```
+- 变量注释
+```c
+struct superblock {
+    uint magic; ///< Must be FSMAGIC
+    uint size; ///< Size of file system image (blocks)
+    uint nblocks; ///< Number of data blocks
+    uint ninodes; ///< Number of inodes.
+    uint inodestart; ///< Block number of first inode block
+    uint bmapstart; ///< Block number of first free map block
+};
+```
+- 函数注释
+```c
+/**
+ * @brief Free user memory pages, then free page-table pages.
+ * @param max_page The max vaddr of user-space.
+ */
+```
+- 单行注释
+```c
+/// 初始化sys_context
+```
+- 多行注释
+```c
+/**
+ * Used in fork. \n
+ * Copy the pagetable page and all the user pages. \n
+ * Return 0 on success, -1 on error.
+ */
+```
 ## 使用说明
 
 ### 总体概述
