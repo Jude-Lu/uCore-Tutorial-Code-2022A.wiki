@@ -33,16 +33,16 @@
 - 函数：
 
   ```c
-  void consputc(int);
-  int consgetc();
-  void console_init();
+  void consputc(int); // 控制台输出字符
+  int consgetc(); // 控制台输入字符
+  void console_init(); // 控制台初始化
   
-  void printf(char*, ...);
+  void printf(char*, ...); // 最基本的printf函数
   
-  void console_putchar(int);
-  int console_getchar();
-  void shutdown();
-  void set_timer(uint64);
+  void console_putchar(int); // 调用ecall实现putchar
+  int console_getchar(); // 调用ecall实现getchar
+  void shutdown(); // 调用ecall实现关机
+  void set_timer(uint64); // 调用ecall设置下一时钟中断
   ```
 - 评价：该模块中的函数实现均为直接调用汇编ecall完成底层任务，其它模块基本都需要其提供的printf和shutdown函数，采用全局定义，其实现即在该模块中。（与其它模块的设计不太一样）
   
@@ -60,39 +60,51 @@
     #include "sbi.h"
     ```
 #### disk
-dependency:
-```c
-#include "string.h"
 
-extern int PID;
+- 描述：
+- 结构体：
+- 函数：
+- 评价：
 
-extern void printf(char*, ...);
-extern int procid();
-extern int threadid();
-extern void dummy(int, ...);
-extern void shutdown();
-```
-module:
-```c
-#include "bio.h"
-#include "virtio.h"
-```
+- dependency:
+    ```c
+    #include "string.h"
+    
+    extern int PID;
+    
+    extern void printf(char*, ...);
+    extern int procid();
+    extern int threadid();
+    extern void dummy(int, ...);
+    extern void shutdown();
+    ```
+- module:
+    ```c
+    #include "bio.h"
+    #include "virtio.h"
+    ```
 #### easy-fs
-dependency:
-```c
-#include "string.h"
 
-extern void printf(char*, ...);
-extern int procid();
-extern int threadid();
-extern void dummy(int, ...);
-extern void shutdown();
-```
-module:
-```c
-#include "fs.h"
-#include "file.h"
-```
+- 描述：
+- 结构体：
+- 函数：
+- 评价：
+
+- dependency:
+    ```c
+    #include "string.h"
+    
+    extern void printf(char*, ...);
+    extern int procid();
+    extern int threadid();
+    extern void dummy(int, ...);
+    extern void shutdown();
+    ```
+- module:
+    ```c
+    #include "fs.h"
+    #include "file.h"
+    ```
 #### kernel-vm
 
 - 描述：包含三个源文件`kalloc.c`、`map.c`、`vm.c`，负责全部存储部分的管理。
@@ -100,22 +112,23 @@ module:
 - 函数：
 
     ```c
-    void* kalloc();
-    void kfree(void*);
-    void kinit();
+    void* kalloc(); // 分配一块内存
+    void kfree(void*); // 释放一块内存
+    void kinit(); // 内存分配初始化
     
-    void kvmmap(pagetable_t, uint64, uint64, uint64, int);
-    int mappages(pagetable_t, uint64, uint64, uint64, int);
-    int uvmmap(pagetable_t, uint64, uint64, int);
-    void uvmunmap(pagetable_t, uint64, uint64, int);
-    pagetable_t uvmcreate();
-    void uvmfree(pagetable_t, uint64);
-    int uvmcopy(pagetable_t, pagetable_t, uint64);
+    void kvmmap(pagetable_t, uint64, uint64, uint64, int); // 为内核分配虚拟地址空间
+    int mappages(pagetable_t, uint64, uint64, uint64, int); // 建立虚拟地址到物理地址映射
+    int uvmmap(pagetable_t, uint64, uint64, int); // 建立虚拟地址到物理地址映射
+    void uvmunmap(pagetable_t, uint64, uint64, int); // 释放虚拟地址到物理地址映射
+    pagetable_t uvmcreate(); // 创建空用户页表
+    void uvmfree(pagetable_t, uint64); // 释放用户地址空间
+    int uvmcopy(pagetable_t, pagetable_t, uint64); // 拷贝用户地址空间
     
-    pte_t* walk(pagetable_t, uint64, int);
-    uint64 walkaddr(pagetable_t, uint64);
-    uint64 useraddr(pagetable_t, uint64);
-    void freewalk(pagetable_t);
+    pte_t* walk(pagetable_t, uint64, int); // 两种功能：地址转换；建立映射
+    uint64 walkaddr(pagetable_t, uint64); // 虚拟地址转物理地址函数
+    uint64 useraddr(pagetable_t, uint64); // 虚拟地址转物理地址函数
+    void freewalk(pagetable_t); // 释放地址空间函数
+    // 以下为用户态和内核态拷贝函数
     int copyout(pagetable_t, uint64, char*, uint64);
     int copyin(pagetable_t, char*, uint64, uint64);
     int copyinstr(pagetable_t, char*, uint64, uint64);
@@ -147,33 +160,45 @@ module:
     #include "map.h"
     ```
 #### pipe
-dependency:
-```c
-extern void printf(char*, ...);
-extern int procid();
-extern int threadid();
-extern void dummy(int, ...);
-extern void shutdown();
-```
-module:
-```c
-#include "pipe.h"
-```
-#### sync
-dependency:
-```c
-#include "queue.h"
 
-extern void printf(char*, ...);
-extern int procid();
-extern int threadid();
-extern void dummy(int, ...);
-extern void shutdown();
-```
-module:
-```c
-#include "sync.h"
-```
+- 描述：
+- 结构体：
+- 函数：
+- 评价：
+
+- dependency:
+    ```c
+    extern void printf(char*, ...);
+    extern int procid();
+    extern int threadid();
+    extern void dummy(int, ...);
+    extern void shutdown();
+    ```
+- module:
+    ```c
+    #include "pipe.h"
+    ```
+#### sync
+
+- 描述：
+- 结构体：
+- 函数：
+- 评价：
+
+- dependency:
+    ```c
+    #include "queue.h"
+    
+    extern void printf(char*, ...);
+    extern int procid();
+    extern int threadid();
+    extern void dummy(int, ...);
+    extern void shutdown();
+    ```
+- module:
+    ```c
+    #include "sync.h"
+    ```
 #### syscall
 
 - 描述：只有一个源文件`syscall.c`，主要负责系统调用的处理。
@@ -193,8 +218,8 @@ module:
 - 函数
 
   ```c
-  int syscall(uint64 a0, uint64 a1, uint64 a2, uint64 a3, uint64 a4, uint64 a5, uint64 a6, uint64 a7);
-  void set_syscall(struct syscall_context *sys_context);
+  int syscall(uint64 a0, uint64 a1, uint64 a2, uint64 a3, uint64 a4, uint64 a5, uint64 a6, uint64 a7); // 分别调用对应的syscall处理函数
+  void set_syscall(struct syscall_context *sys_context); // 初始化sys_context
   ```
 
 - 评价：syscall模块只需要完成一个功能，根据传入的syscall id调用对应的syscall函数，起到一个分发的作用。至于具体的syscall实现虽然每章有共同之处，但放在每章分别实现，只需在初始化时传入函数指针即可。
@@ -220,27 +245,27 @@ module:
 
   ```c
   struct manager {
-      void* (*create)();
-      void (*remove)(void* p);
-      void* (*get_task_by_id)(int id);
-      int (*get_id_by_task)(void* p);
-      void (*add)(void* p);
-      void* (*fetch)();
+      void* (*create)(); // 创建任务
+      void (*remove)(void* p); // 删除任务
+      void* (*get_task_by_id)(int id); // 根据id获取任务
+      int (*get_id_by_task)(void* p); // 根据任务获取id
+      void (*add)(void* p); // 将任务加入调度队列
+      void* (*fetch)(); // 从调度队列中取出相应任务
   };
   ```
   
 - 函数
 
   ```c
-  void set_manager(struct manager*);
-  void* curr_task();
-  void set_curr(void*);
-  void* get_task(int);
-  int get_id(void*);
-  void* alloc_task();
-  void free_task(void*);
-  void add_task(void*);
-  void* fetch_task();
+  void set_manager(struct manager*); // manager初始化
+  void* curr_task(); // 获得当前任务
+  void set_curr(void*); // 设置当前任务
+  void* get_task(int); // 获得指定id的任务
+  int get_id(void*); // 获得指定任务的id
+  void* alloc_task(); // 创建一个新任务
+  void free_task(void*); // 结束一个任务
+  void add_task(void*); // 阻塞一个任务
+  void* fetch_task(); // 获得将调度的任务
   ```
   
 - 评价：任务调度模块实际上只定义了接口，但没有做任何的实现，manager结构体的所有函数实现放在每章分别实现：ch3-ch4采用循环遍历，ch5-ch8采用队列先进先出。当需要该模块提供函数功能时，manager中的函数不对外暴露，而使用头文件中定义的函数。对于ch3-ch7，”任务“即指的是进程，但对于ch8，这里采用了一种取巧的设计：创建与结束的单位是进程，而调度和阻塞的单位是线程，具体原因可以阅读代码理解，之后或许可以采用更优的方法改进这里的语义约定。
@@ -258,21 +283,27 @@ module:
     #include "processor.h"
     ```
 #### trap
-dependency:
-```c
-extern void printf(char*, ...);
-extern int procid();
-extern int threadid();
-extern void dummy(int, ...);
-extern void shutdown();
-extern void set_timer(uint64);
-```
-module:
-```c
-#include "trap.h"
-#include "plic.h"
-#include "timer.h"
-```
+
+- 描述：
+- 结构体：
+- 函数：
+- 评价：
+
+- dependency:
+    ```c
+    extern void printf(char*, ...);
+    extern int procid();
+    extern int threadid();
+    extern void dummy(int, ...);
+    extern void shutdown();
+    extern void set_timer(uint64);
+    ```
+- module:
+    ```c
+    #include "trap.h"
+    #include "plic.h"
+    #include "timer.h"
+    ```
 #### utils
 
 - 描述：完成了两个工具类`string.c`、`queue.c`的简单实现。
@@ -281,29 +312,29 @@ module:
 
   ```c
   struct queue {
-      int *data;
-      int size;
-      int front;
-      int tail;
-      int empty;
+      int *data; // 起始地址
+      int size; // 队列大小
+      int front; // 队首id
+      int tail; // 队尾id
+      int empty; // 空标志位
   };
   ```
   
 - 函数
 
   ```c
-  void init_queue(struct queue *, int, int *);
-  void push_queue(struct queue *, int);
-  int pop_queue(struct queue *);
-  int is_empty(struct queue *);
+  void init_queue(struct queue *, int, int *); // 队列初始化
+  void push_queue(struct queue *, int); // 进队
+  int pop_queue(struct queue *); // 出队
+  int is_empty(struct queue *); // 队列是否为空
   
-  int memcmp(const void *, const void *, uint);
-  void *memmove(void *, const void *, uint);
-  void *memset(void *, int, uint);
-  char *safestrcpy(char *, const char *, int);
-  int strlen(const char *);
-  int strncmp(const char *, const char *, uint);
-  char *strncpy(char *, const char *, int);
+  int memcmp(const void *, const void *, uint); // 比较内存数据
+  void *memmove(void *, const void *, uint); // 拷贝内存数据
+  void *memset(void *, int, uint); // 设置内存数据
+  char *safestrcpy(char *, const char *, int); // 拷贝字符串
+  int strlen(const char *); // 字符串长度
+  int strncmp(const char *, const char *, uint); // 字符串比较
+  char *strncpy(char *, const char *, int); // 字符串拷贝
   ```
 
 - 评价：因为C语言此处没有像Rust一样的基本工具类，沿用原来uCore的设计手动实现了两个比较重要的工具类，在其它模块中调用，只需引入相应的头文件，链接相应的静态库即可。严格地说不属于uCore必需的模块，设计者可以给出自己的实现。
