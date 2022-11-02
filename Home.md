@@ -160,7 +160,6 @@ struct superblock {
     void kinit(); // 内存分配初始化
     
     void kvmmap(pagetable_t, uint64, uint64, uint64, int); // 为内核分配虚拟地址空间
-    int mappages(pagetable_t, uint64, uint64, uint64, int); // 建立虚拟地址到物理地址映射
     int uvmmap(pagetable_t, uint64, uint64, int); // 建立虚拟地址到物理地址映射
     void uvmunmap(pagetable_t, uint64, uint64, int); // 释放虚拟地址到物理地址映射
     pagetable_t uvmcreate(); // 创建空用户页表
@@ -168,7 +167,6 @@ struct superblock {
     int uvmcopy(pagetable_t, pagetable_t, uint64); // 拷贝用户地址空间
     
     pte_t* walk(pagetable_t, uint64, int); // 两种功能：地址转换；建立映射
-    uint64 walkaddr(pagetable_t, uint64); // 虚拟地址转物理地址函数
     uint64 useraddr(pagetable_t, uint64); // 虚拟地址转物理地址函数
     void freewalk(pagetable_t); // 释放地址空间函数
     // 以下为用户态和内核态拷贝函数
