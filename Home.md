@@ -382,7 +382,7 @@ struct superblock {
 	    uint64 (*get_kernel_sp)(); // 用于得到内核栈的栈顶指针
 
 	    uint64 (*get_userret)(); // 得到userret的虚拟地址。操作系统可以选择把它的代码映射到每个进程的虚拟内存上的一个固定位置
-	    void (*finish_usertrap)(int cause); // cause是异常编号。该函数在usertrap（即通用的异常处理流程）执行完成后被执行，完成不同操作系统可能的个性需求
+	    void (*customized_usertrap)(int cause); // cause是异常编号。该函数在usertrap（即通用的异常处理流程）执行完成后被执行，完成不同操作系统可能的个性需求
 	    void (*error_in_trap)(int status); // 用于处理当trap处理发生错误时要做的事
 
 	    int (*syscall)(uint64 a0, uint64 a1, uint64 a2, uint64 a3, uint64 a4, uint64 a5, uint64 a6, uint64 a7); // 用于处理系统调用导致的trap
@@ -395,7 +395,7 @@ struct superblock {
 
   ```c
   void set_trap(struct trap_handler_context *trap_handler_context); //初始化trap_context
-  void usertrapret(); // 不同操作系统完成异常处理的个性需求（即finish_usertrap(cause)）之后，调用该接口从S态回到U态；该接口会完成页表切换、上下文切换等流程
+  void usertrapret(); // 不同操作系统完成异常处理的个性需求（即customized_usertrap(cause)）之后，调用该接口从S态回到U态；该接口会完成页表切换、上下文切换等流程
   ```
 
 - 评价：该模块作为异常的处理模块，应该总地来说应该完成三个事情：（1）硬件使得异常控制流刚开始时，完成一些准备工作，包括切换到内核页表、保存用户进程上下文等，这一部分在`trampoline.S`的`uservec`里面完成；（2）根据不同的异常类型，做类似syscall模块里面的分发，交换给内核核心的实现处理；（3）实现`usertrapret()`，当异常处理完成后回到U态，包括切换回用户页表、恢复用户进程上下文等。由于该模块目前仅为uCore-Tutorial设计，所以（2）不够完整，比如缺页异常应当进行页置换的处理、但在这里没有实现；原则上应当对于每种异常都在结构体里面留出一个处理的接口、交给内核核心去实现和填充，同时在`void usertrap()`里面正确分发。
