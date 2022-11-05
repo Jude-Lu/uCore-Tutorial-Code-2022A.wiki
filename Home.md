@@ -104,10 +104,42 @@ struct superblock {
     ```
 #### disk
 
-- 描述：
+- 描述：该模块实现对磁盘块的读写，原则上应当搭配磁盘缓存机制。
 - 结构体：
+    ```c
+    struct buf {
+	    int valid; ///< has data been read from disk?
+	    int disk; ///< does disk "own" buf?
+	    uint dev;
+	    uint blockno;
+	    uint refcnt;
+	    struct buf *prev; ///< LRU cache list
+	    struct buf *next;
+	    uchar data[BSIZE];
+    }; // 实现了磁盘缓存的数据结构buf，一个buf对应了一个磁盘的block
+
+    struct virtio_context
+    {
+	    void (*yield)(); // 对于操作外设的模块，可能需要交出当前进程的 CPU 控制权 
+    };
+    ```
 - 函数：
-- 评价：
+    ```c
+    void set_virtio(struct virtio_context *virtio_context); // 设置virtio_disk_context
+
+    void binit(); // 初始化一个buf
+    void brelse(void*); // 释放一个buffer
+
+    void* bread(uint dev, uint blockno); // 读磁盘上block到缓存buf的数据，返回buf的指针。dev是设备编号，blockno是磁盘block的编号
+    void bwrite(void*); // 把buf里面的数据写回磁盘上block，指针指向该buf
+
+    // 增加和减少一个buf的引用计数
+    void bpin(void*);
+    void bunpin(void*);
+
+    uchar* buf_data(void*); // 返回buf存放实际数据位置的地址
+    ```
+- 评价：disk模块是一个与磁盘这样一种外设交互的模块，其需要提供一些对磁盘block操作的接口。一般来说，因为读写磁盘非常非常慢，所以该模块的实现应当基于磁盘缓存机制；具体来说，对磁盘的读写都会被转化为对 buf 的读写；当 buf 有效时，读写 buf；buf 无效时（类似页表缺页或者 TLB 缺失），就实际读写磁盘、将 buf 变得有效，然后继续读写 buf。所以，接口实现实际是在对buf进行操作，并且上层使用者不用关心这一缓存机制的具体实现，可以认为对buf读写就是在对磁盘直接读写，这也可以理解为做了一层抽象。
 
 - dependency:
     ```c
@@ -225,6 +257,8 @@ struct superblock {
 
 - 函数：
     ```c
+    void set_pipe(struct pipe_context *pipe_context); // 初始化pipe_os_context
+
     void* pipeopen(); // 创建一个管道
     void pipeclose(void *_pi, int writable); // 关闭一个管道的读/写端。如果writeable为1表示关闭写端，否则表示关闭读端
     int pipewrite(void *_pi, uint64 addr, int n); // 往一个管道里面写数据。数据的虚存起始地址为addr，有n个字节
@@ -249,6 +283,8 @@ struct superblock {
 - 描述：同步互斥模块，实现了mutex（锁）、semaphore（信号量）、condvar（条件变量）三种机制。
 - 结构体：
     ```c
+    void set_sync(struct synchronization_context *synchronization_context); // 初始化sync_context
+
     // mutex（锁）、semaphore（信号量）、condvar（条件变量）的数据结构。
     struct mutex;
     struct semaphore;
