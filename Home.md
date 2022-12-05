@@ -383,7 +383,61 @@ struct superblock {
     int sigkill(int pid, uint32 signum); // 给进程pid发送信号signum
     ```
 
-- 内核核心需要实现的部分：TODO
+- 内核核心需要实现的部分：
+
+    在进行任务调度的过程中，不能调度被冻住的任务
+    ```c
+    // proc.c
+    void scheduler()
+    {
+	    struct thread *t;
+	    for (;;) {
+		    t = fetch_task();
+		    // ...
+		    if (t->process->sig_block.frozen) // 被杀死的任务不算被冻住、仍然可以被调度，因此吧这个if对他们不会满足，在其准备结束trap handler的时候将其杀死。
+		    {
+			    add_task(t);
+			    continue;
+		    }
+            // ...
+	    }
+    }
+    ```
+    在结束trap handler的时候，trap模块会调用`customized_usertrap`，内核核心可以在这里响应信号。
+    ```c
+    void os9_customized_usertrap(int cause)
+    {
+	    struct signal_block *sig_block = &curr_proc()->sig_block;
+	    if (sig_block->killed) // 在这里exit这个进程，彻底杀死
+	    {
+		    exit_proc(137);
+		    __builtin_unreachable();
+	    }
+	    if (sig_block->frozen) // 如果被冻住了直接yield
+		    yield();
+	    if (!sig_block->handling_sig) // 如果当前没有在处理任何信号，尝试找一个需要响应的信号；如果当前正在处理某个信号（该进程的某个线程正在用户注册的signal handler里面），那么直接返回用户态即可（无论是正在signal handler里面的线程，还是其它线程）
+		    for (uint32 signum = 1U;signum <= 31U;++signum)
+			    if (sig_block->signals & (1U << signum))
+			    {
+				    struct trapframe* trapframe = ((struct thread*)curr_task())->trapframe;
+				    curr_proc()->sig_trapframe = *trapframe;
+                    // 上面两个代码是在把原本的trapframe给保存下来。在当前的线程结束了signal handler之后，还需要按照正常的异常处理流程恢复到发生trap的地方
+
+				    sig_block->handling_sig = signum;
+				    trapframe->epc = (uint64)sig_block->sig_actions[signum].handler; // 这里只修改了epc为signal handler的地址，因此之后usertrapret()会进入到signal handler。如果还想给signal handler传参（这个应当由OS和用户约定好，现在的设计里面要求signal handler参数列表为空），可以在这里修改trapframe里面保存的寄存器
+				    break;
+			    }
+	    usertrapret();
+    }
+    ```
+    在signal模块里面`sigreturn`的最后，会调用内核核心提供的`customized_sigreturn`。
+    ```c
+    void customized_sigreturn() // 目前的设计下需要恢复trapframe
+    {
+	    struct trapframe* trapframe = ((struct thread*)curr_task())->trapframe;
+	    *trapframe = curr_proc()->sig_trapframe;
+    }
+    ```
 
 - 评价：TODO
 
