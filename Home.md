@@ -337,6 +337,71 @@ struct superblock {
     ```c
     #include "pipe.h"
     ```
+
+#### signal
+
+- 描述：信号模块，实现了相关的数据结构及维护操作，具体的响应操作（包括需要内核处理的信号，和调用用户注册的handler）由内核核心完成。
+
+- 结构体：
+    ```c
+    // 对于某种具体的信号，会有一个sigaction标明其相关信息
+    struct sigaction {
+	    void (*handler)(int); ///< 该信号（由用户注册的）signal handler
+	    uint64   sa_mask; // 在处理该信号的时候，需要屏蔽的信号
+    };
+
+    // 进程数据结构里面负责信号的数据结构
+    struct signal_block {
+	    uint32 signals; // 要响应的信号
+	    uint32 signal_mask; // 要屏蔽的信号
+	    uint32 handling_sig; // 正在处理的信号。如果没有正在处理任何信号，则该变量为0
+	    int killed, frozen; // 当前进程是否已经被杀死/是否被冻住
+	    struct sigaction sig_actions[32]; // 每个种类的信号对应的sigaction数据结构
+    };
+
+    struct signal_context {
+	    pagetable_t (*get_curr_pagetable)();  ///< 得到当前进程的页表
+
+	    struct signal_block* (*get_curr_sig_block)(); ///< 得到当前进程的signal_block
+	    struct signal_block* (*pid2sig_block)(int pid); ///< 返回pid进程对应的signal_block数据结构的指针。向该进程发送信号的时候需要对该数据结构进行操作
+	
+	    void (*customized_sigreturn)(); ///< 恢复到执行signal handler之前的状态
+
+	    /// sigaction需要和进程虚拟内存里面的数据进行交互
+	    int (*copyin)(pagetable_t pagetable, char* dst, uint64 srcva, uint64 len);
+	    int (*copyout)(pagetable_t pagetable, uint64 dstva, char* src, uint64 len);
+    };
+    ```
+
+- 函数
+    ```c
+    void set_signal(struct signal_context*); // 初始化signal_context
+
+    int sigaction(uint32 signum, uint64 va_act, uint64 va_oldact); // 对当前进程信号signum的sigaction数据结构进行操作，把它原本的信息复制到va_oldact开头的虚拟地址里面，把va_act开头的虚拟地址的数据复制过来
+    int sigprocmask(uint32 mask); // 修改当前进程的signal_mask为mask
+    int sigreturn(); // 对于用户注册的signal handeler，需要在最后调用该syscall。signal模块会对应恢复进程的signal_block数据结构，同时会调用内核核心提供的customized_sigreturn恢复signal模块不维护的信息
+    int sigkill(int pid, uint32 signum); // 给进程pid发送信号signum
+    ```
+
+- 内核核心需要实现的部分：TODO
+
+- 评价：TODO
+
+- dependency
+    ```c
+    extern void printf(char*, ...);
+    extern int procid();
+    extern int threadid();
+    extern void dummy(int, ...);
+    extern void shutdown();
+    extern void set_timer(uint64);
+    ```
+
+- module
+    ```c
+    #include "signal.h"
+    ```
+
 #### sync
 
 - 描述：同步互斥模块，实现了mutex（锁）、semaphore（信号量）、condvar（条件变量）三种机制。
