@@ -241,7 +241,7 @@ struct superblock {
     ```
 #### kernel-vm
 
-- 描述：包含三个源文件`kalloc.c`、`map.c`、`vm.c`，负责全部存储部分的管理。
+- 描述：包含三个源文件`kalloc.c`、`map.c`、`vm.c`，负责全部内存部分的管理。
 
 - 函数：
 
